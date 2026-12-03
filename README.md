@@ -149,6 +149,24 @@ Native `<optgroup>` is rendered in the fake option list with the group's `label`
 heading. Groups with the `disabled` attribute (and any options inside them) are rendered as disabled and
 skipped during keyboard navigation. Disabling individual `<option>` elements works the same way.
 
+### Data attributes
+
+All `data-*` attributes of an `<option>` are copied to its fake option in the option list. This allows
+projects to style or identify fake options based on their own data, e.g. by setting a CSS custom property
+on the real `<option>` and reading it in the project's stylesheet.
+
+```html
+<option value="revenue" data-color="#ff0000">Revenue</option>
+```
+
+```html
+<!-- Rendered fake option -->
+<div role="option" aria-selected="true" data-color="#ff0000" data-value="revenue" data-index="0">Revenue</div>
+```
+
+The attributes `data-value` and `data-index` are used internally and are always overwritten by the
+library. The library does not ship any styling for custom data attributes.
+
 ## Demos
 
 Checkout this repository and use the [/demos](/demos) folder as document root to see a running demo in the browser.

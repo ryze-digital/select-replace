@@ -156,11 +156,25 @@ export class OptionListProvider {
         optionEl.textContent = option.text;
         optionEl.setAttribute("role", "option");
         optionEl.setAttribute("aria-selected", option.selected ? "true" : "false");
+        this.#copyDataAttributes(option, optionEl);
         optionEl.dataset.value = option.value;
         optionEl.dataset.index = String(option.index);
         optionEl.classList.toggle(this.options.classes.disabled, option.disabled || parentDisabled);
 
         return optionEl;
+    }
+
+    /**
+     * Copies all data-* attributes of the real option to the fake option, so projects can style
+     * or identify fake options based on their own data. Called before the internal data-value and
+     * data-index attributes are set, so these always take precedence.
+     * @param {HTMLOptionElement} option
+     * @param {HTMLDivElement} optionEl
+     */
+    #copyDataAttributes(option, optionEl) {
+        Object.entries(option.dataset).forEach(([key, value]) => {
+            optionEl.dataset[key] = value;
+        });
     }
 
     /**
