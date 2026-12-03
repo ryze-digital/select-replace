@@ -167,6 +167,7 @@ export class SelectReplace extends Base {
     #replaceSelect() {
         this.#fakeSelect = document.createElement("div");
         this.#fakeSelect.classList.add(this.options.classes.fakeSelect);
+        this.on(this.#fakeSelect, "mousedown", this.#handleFakeSelectMousedown);
         this.on(this.#fakeSelect, "click", this.#handleFakeSelectClick);
 
         if (this.isDisabled) {
@@ -176,6 +177,17 @@ export class SelectReplace extends Base {
         this.options.el.after(this.#fakeSelect);
         this.options.el.classList.add(this.options.classes.hideSelect);
     }
+
+    /**
+     * @param {MouseEvent} event
+     */
+    #handleFakeSelectMousedown = (event) => {
+        if (this.isDisabled) {
+            return;
+        }
+
+        event.preventDefault();
+    };
 
     /**
      * @param {MouseEvent} event
