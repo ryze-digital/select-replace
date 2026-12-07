@@ -186,6 +186,9 @@ select {
             color: lightcoral;
             offset: -2px;
         }
+        border: {
+            radius: 8px;
+        }
     }
     .disabled {
         opacity: 0.5;
