@@ -153,13 +153,16 @@ describe("ComboboxController", () => {
             expect(document.querySelector('[role="listbox"]').getAttribute("aria-multiselectable")).toBe("true");
         });
 
-        it("generates ids for selects without an id", () => {
+        it("writes a generated id to selects without an id", () => {
             document.body.innerHTML = '<select><option value="apple">Apple</option></select>';
 
-            new SelectReplace({ el: document.querySelector("select") }).init();
+            const select = document.querySelector("select");
+
+            new SelectReplace({ el: select }).init();
             document.querySelector(".select-replace").focus();
 
-            expect(document.querySelector('[role="listbox"]').id).toMatch(/^select-replace-\d+-listbox$/);
+            expect(select.id).toMatch(/^select-replace-\d+$/);
+            expect(document.querySelector('[role="listbox"]').id).toBe(`${select.id}-listbox`);
         });
     });
 

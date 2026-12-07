@@ -1,4 +1,4 @@
-import { TypeAhead } from "./TypeAhead.js";
+import { TypeAhead } from "@ryze-digital/js-utilities";
 
 export class ComboboxController {
     /**
@@ -347,9 +347,9 @@ export class ComboboxController {
 
         event.preventDefault();
 
-        const { prefix, includeActiveOption } = this.#typeAhead.push(event.key);
+        const { prefix, isRepeatedCharacter } = this.#typeAhead.push(event.key);
 
-        this.#optionListProvider.activateOptionByPrefix(prefix, includeActiveOption);
+        this.#optionListProvider.activateOptionByPrefix(prefix, isRepeatedCharacter);
     }
 
     #forwardTypedCharacterToSearchInput() {
