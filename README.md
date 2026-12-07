@@ -49,11 +49,12 @@ There are seperate mixins for the replaced select and the option list.
 }
 ```
 
-For accessibility reasons we do not simply hide the original `<select>` field, because it should remain focusable.
-Therefore, our JavaScript adds a class called `visually-hidden` to it after it is initialized. To visually hide elements
-that should still be usable by screen readers, we have a mixin in our
-[scss-utilities](https://github.com/ryze-digital/scss-utilities) called [visually-hidden](https://github.com/ryze-digital/scss-utilities/blob/main/src/_accessibility.scss#L10).
-You could either use it to create a utility class with it, to separately hide only selected `<select>` fields ...
+The original `<select>` field stays in the DOM for form submission and `change` events, but it is removed from the tab
+order and the accessibility tree (`tabindex="-1"`, `aria-hidden="true"`). The fake select takes over as focusable
+combobox, see [Accessibility](#accessibility). To hide the original field visually, our JavaScript adds a class called
+`visually-hidden` to it after it is initialized. We have a mixin in our
+[scss-utilities](https://github.com/ryze-digital/scss-utilities) called [visually-hidden](https://github.com/ryze-digital/scss-utilities/blob/main/src/_accessibility.scss#L10)
+for that. You could either use it to create a utility class with it, to separately hide only selected `<select>` fields ...
 
 ```Scss
 .visually-hidden {
@@ -88,8 +89,9 @@ new SelectReplace({...}).init();
 | optionList           | object      |                                                                                                                                                                                                                                                                                                                                                                                                                            | Configuration options especially for the option list                        |
 | optionList.calcWidth | boolean     | `true`                                                                                                                                                                                                                                                                                                                                                                                                                     | Make option list the same width as select field                             |
 | optionList.appendTo  | HTMLElement | `document.body`                                                                                                                                                                                                                                                                                                                                                                                                            | Container in which the option list get appended                             |
-| classes              | object      | <pre>{<br>&nbsp;&nbsp;fakeSelect: 'select-replace',<br>&nbsp;&nbsp;placeholder: 'placeholder',<br>&nbsp;&nbsp;optionList: 'option-list',<br>&nbsp;&nbsp;searchInput: 'option-list-search',<br>&nbsp;&nbsp;noResults: 'option-list-empty',<br>&nbsp;&nbsp;hideSelect: 'visually-hidden',<br>&nbsp;&nbsp;focussed: 'has-focus',<br>&nbsp;&nbsp;disabled: 'disabled',<br>&nbsp;&nbsp;optgroup: 'option-list-group'<br>}</pre> | Selectors that are used internally or states that will be added to elements |
+| classes              | object      | <pre>{<br>&nbsp;&nbsp;fakeSelect: 'select-replace',<br>&nbsp;&nbsp;placeholder: 'placeholder',<br>&nbsp;&nbsp;optionList: 'option-list',<br>&nbsp;&nbsp;searchInput: 'option-list-search',<br>&nbsp;&nbsp;noResults: 'option-list-empty',<br>&nbsp;&nbsp;hideSelect: 'visually-hidden',<br>&nbsp;&nbsp;focussed: 'has-focus',<br>&nbsp;&nbsp;active: 'active',<br>&nbsp;&nbsp;disabled: 'disabled',<br>&nbsp;&nbsp;optgroup: 'option-list-group'<br>}</pre> | Selectors that are used internally or states that will be added to elements |
 | search               | boolean     | `false`                                                                                                                                                                                                                                                                                                                                                                                                                    | Enables a search input above the option list for filtering visible options  |
+| openOnFocus          | boolean     | `true`                                                                                                                                                                                                                                                                                                                                                                                                                     | Opens the option list as soon as the fake select receives keyboard focus    |
 | labels               | object      | <pre>{<br>&nbsp;&nbsp;selectedOptions: 'selected',<br>&nbsp;&nbsp;searchPlaceholder: 'Search options',<br>&nbsp;&nbsp;searchNoResults: 'No results found'<br>}</pre>                                                                                                                                                                                                                                                       | Texts used inside the component (override to translate or customize)        |
 
 </details>
@@ -126,6 +128,32 @@ not have any parameters yet.
 
 ## Features
 
+### Accessibility
+
+The fake select is implemented as a [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/)
+as described in the ARIA Authoring Practices Guide: it carries `role="combobox"`, is labelled by the `<label>` of the
+original `<select>` (or its `aria-label` / `aria-labelledby`), announces its state via `aria-expanded` and controls the
+option list (`role="listbox"`, `aria-multiselectable` for multiple selects) via `aria-controls`. The option that has the
+visual focus is marked with the `active` class and announced via `aria-activedescendant`, so the keyboard focus never
+leaves the fake select. The listbox and the options get ids derived from the id of the `<select>`, so make sure the
+option list is appended to the same document (or shadow root) as the select via `optionList.appendTo`.
+
+| Key                            | Closed list                                              | Open list                                                                                  |
+|--------------------------------|----------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| `ArrowDown` / `ArrowUp`        | Opens the list, visual focus on the selected option      | Moves the visual focus                                                                     |
+| `Alt+ArrowDown`                | Opens the list without moving the visual focus           |                                                                                            |
+| `Alt+ArrowUp`                  |                                                          | Selects the highlighted option and closes the list                                         |
+| `Home` / `End`                 | Opens the list, visual focus on the first / last option  | Moves the visual focus to the first / last option                                          |
+| `PageUp` / `PageDown`          |                                                          | Moves the visual focus by ten options                                                      |
+| `Enter` / `Space`              | Opens the list                                           | Selects the highlighted option and closes the list (multiple: toggles it, list stays open) |
+| `Escape`                       |                                                          | Closes the list without changing the selection                                             |
+| `Tab`                          |                                                          | Selects the highlighted option (single select only) and closes the list                    |
+| Printable characters           | Opens the list and jumps to the first matching option    | Jumps to the next option starting with the typed character(s)                              |
+
+By default, the list also opens as soon as the fake select receives focus (`openOnFocus: true`). The fake select gets
+the class `has-focus` while it or the search input has focus, so projects can style both states alike. Disabled
+options and disabled optgroups are skipped by the keyboard navigation.
+
 ### Search
 
 Pass `search: true` to enable a filter input above the option list. The input placeholder
@@ -139,9 +167,11 @@ new SelectReplace({
 }).init();
 ```
 
-Keyboard interaction inside the search input: `ArrowUp` / `ArrowDown` move the highlight, `Enter` confirms
-and tabs out of the dropdown, `Escape` closes it, and `Tab` / `Shift+Tab` advance focus to the next /
-previous form field.
+Typing a character while the fake select has focus moves the focus into the search input, as does `Tab` while the
+list is open. The search input is an editable combobox for the same listbox. Inside it, `ArrowUp` / `ArrowDown` move
+the visual focus, `Enter` selects the highlighted option (single selects close the list and return the focus to the fake
+select, multiple selects keep the list open), `Escape` closes the list and returns the focus, and `Tab` / `Shift+Tab`
+advance focus to the next / previous form field.
 
 ### Optgroups
 

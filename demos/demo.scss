@@ -179,6 +179,14 @@ select {
             weight: bold;
         }
     }
+    .active {
+        outline: {
+            width: 2px;
+            style: solid;
+            color: lightcoral;
+            offset: -2px;
+        }
+    }
     .disabled {
         opacity: 0.5;
         cursor: not-allowed;
