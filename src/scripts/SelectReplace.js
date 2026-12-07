@@ -32,11 +32,6 @@ export class SelectReplace extends Base {
     #comboboxController;
 
     /**
-     * @type {string}
-     */
-    #idPrefix;
-
-    /**
      * @param {object} options
      * @param {HTMLSelectElement} [options.el]
      */
@@ -77,9 +72,7 @@ export class SelectReplace extends Base {
     }
 
     init() {
-        instanceCounter += 1;
-        this.#idPrefix = this.options.el.id !== "" ? this.options.el.id : `select-replace-${instanceCounter}`;
-
+        this.#ensureSelectHasId();
         this.#replaceSelect();
 
         this.#placeholderProvider = new PlaceholderProvider(this.options, this.#fakeSelect, this.selectedCount);
@@ -95,7 +88,6 @@ export class SelectReplace extends Base {
             this.#fakeSelect,
             this.#handleOptionListClick,
             this.#observer,
-            this.#idPrefix,
         );
 
         this.#comboboxController = new ComboboxController(
@@ -177,6 +169,15 @@ export class SelectReplace extends Base {
         return this.options.el.disabled;
     }
 
+    #ensureSelectHasId() {
+        if (this.options.el.id !== "") {
+            return;
+        }
+
+        instanceCounter += 1;
+        this.options.el.id = `select-replace-${instanceCounter}`;
+    }
+
     #replaceSelect() {
         this.#fakeSelect = document.createElement("div");
         this.#fakeSelect.classList.add(this.options.classes.fakeSelect);
@@ -202,7 +203,7 @@ export class SelectReplace extends Base {
 
         if (label !== null) {
             if (label.id === "") {
-                label.id = `${this.#idPrefix}-label`;
+                label.id = `${this.options.el.id}-label`;
             }
 
             this.#fakeSelect.setAttribute("aria-labelledby", label.id);

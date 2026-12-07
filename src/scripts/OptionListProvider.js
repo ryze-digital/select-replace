@@ -43,11 +43,6 @@ export class OptionListProvider {
     #observer;
 
     /**
-     * @type {string}
-     */
-    #idPrefix;
-
-    /**
      * @type {HTMLDivElement|null}
      */
     #activeOption = null;
@@ -57,14 +52,12 @@ export class OptionListProvider {
      * @param {HTMLDivElement} fakeSelect
      * @param {Function} clickCallback
      * @param {object} observer
-     * @param {string} idPrefix
      */
-    constructor(options, fakeSelect, clickCallback, observer, idPrefix) {
+    constructor(options, fakeSelect, clickCallback, observer) {
         this.options = options;
         this.#fakeSelect = fakeSelect;
         this.#clickCallback = clickCallback;
         this.#observer = observer;
-        this.#idPrefix = idPrefix;
         this.#searchProvider = new SearchProvider(options, this.#activateFirstOptionIfActiveOptionHidden);
     }
 
@@ -86,7 +79,7 @@ export class OptionListProvider {
      * @returns {string}
      */
     get listboxId() {
-        return `${this.#idPrefix}-listbox`;
+        return `${this.options.el.id}-listbox`;
     }
 
     /**
@@ -218,7 +211,7 @@ export class OptionListProvider {
     #createOptionElement(option, parentDisabled = false) {
         const optionEl = document.createElement("div");
 
-        optionEl.id = `${this.#idPrefix}-option-${option.index}`;
+        optionEl.id = `${this.options.el.id}-option-${option.index}`;
         optionEl.textContent = option.text;
         optionEl.setAttribute("role", "option");
         optionEl.setAttribute("aria-selected", option.selected ? "true" : "false");
@@ -355,16 +348,16 @@ export class OptionListProvider {
 
     /**
      * @param {string} prefix
-     * @param {boolean} [includeActiveOption]
+     * @param {boolean} [skipActiveOption]
      */
-    activateOptionByPrefix(prefix, includeActiveOption = false) {
+    activateOptionByPrefix(prefix, skipActiveOption = false) {
         const options = this.visibleEnabledOptions;
 
         if (options.length === 0) {
             return;
         }
 
-        const startIndex = includeActiveOption ? 0 : options.indexOf(this.#activeOption) + 1;
+        const startIndex = skipActiveOption ? options.indexOf(this.#activeOption) + 1 : 0;
 
         for (let offset = 0; offset < options.length; offset += 1) {
             const candidate = options[(startIndex + offset) % options.length];
