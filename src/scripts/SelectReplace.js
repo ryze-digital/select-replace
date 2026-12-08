@@ -1,7 +1,9 @@
 import { Base } from "@ryze-digital/js-utilities";
 import { OptionListProvider } from "./OptionListProvider.js";
 import { PlaceholderProvider } from "./PlaceholderProvider.js";
-import { KeyboardController } from "./KeyboardController.js";
+import { ComboboxController } from "./ComboboxController.js";
+
+let instanceCounter = 0;
 
 export class SelectReplace extends Base {
     /**
@@ -25,9 +27,9 @@ export class SelectReplace extends Base {
     #observer;
 
     /**
-     * @type {KeyboardController}
+     * @type {ComboboxController}
      */
-    #keyboardController;
+    #comboboxController;
 
     /**
      * @param {object} options
@@ -50,6 +52,7 @@ export class SelectReplace extends Base {
                     noResults: "option-list-empty",
                     hideSelect: "visually-hidden",
                     focussed: "has-focus",
+                    active: "active",
                     disabled: "disabled",
                 },
                 labels: {
@@ -58,6 +61,7 @@ export class SelectReplace extends Base {
                     searchNoResults: "No results found",
                 },
                 search: false,
+                openOnFocus: true,
             },
             options,
         );
@@ -68,6 +72,7 @@ export class SelectReplace extends Base {
     }
 
     init() {
+        this.#ensureSelectHasId();
         this.#replaceSelect();
 
         this.#placeholderProvider = new PlaceholderProvider(this.options, this.#fakeSelect, this.selectedCount);
@@ -75,10 +80,6 @@ export class SelectReplace extends Base {
         this.#placeholderProvider.createPlaceholder();
 
         this.bindFormReset();
-
-        if (this.isDisabled) {
-            return;
-        }
 
         this.#observer = new MutationObserver(this.update);
 
@@ -89,12 +90,14 @@ export class SelectReplace extends Base {
             this.#observer,
         );
 
-        this.#keyboardController = new KeyboardController(
+        this.#comboboxController = new ComboboxController(
             this.options,
             this.#fakeSelect,
             this.#optionListProvider,
-            this.#handleRealSelectChange,
+            this.#selectOrToggleOption,
         );
+
+        this.on(this.options.el, "change", this.#handleRealSelectChange);
     }
 
     /**
@@ -110,10 +113,12 @@ export class SelectReplace extends Base {
         this.offAll();
         this.#observer?.disconnect();
         this.#optionListProvider?.destroy();
-        this.#keyboardController?.destroy();
+        this.#comboboxController?.destroy();
 
         this.#fakeSelect.remove();
         this.options.el.classList.remove(this.options.classes.hideSelect);
+        this.options.el.removeAttribute("tabindex");
+        this.options.el.removeAttribute("aria-hidden");
 
         /**
          * @event SelectReplace#afterDestroy
@@ -122,7 +127,7 @@ export class SelectReplace extends Base {
     }
 
     update = () => {
-        this.#fakeSelect.classList.toggle(this.options.classes.disabled, this.isDisabled);
+        this.#applyDisabledState();
 
         if (this.#optionListProvider.optionListCreated === true && this.isDisabled === false) {
             this.#optionListProvider.syncOptions();
@@ -164,49 +169,65 @@ export class SelectReplace extends Base {
         return this.options.el.disabled;
     }
 
+    #ensureSelectHasId() {
+        if (this.options.el.id !== "") {
+            return;
+        }
+
+        instanceCounter += 1;
+        this.options.el.id = `select-replace-${instanceCounter}`;
+    }
+
     #replaceSelect() {
         this.#fakeSelect = document.createElement("div");
         this.#fakeSelect.classList.add(this.options.classes.fakeSelect);
-        this.on(this.#fakeSelect, "mousedown", this.#handleFakeSelectMousedown);
-        this.on(this.#fakeSelect, "click", this.#handleFakeSelectClick);
+        this.#fakeSelect.setAttribute("role", "combobox");
+        this.#fakeSelect.setAttribute("aria-haspopup", "listbox");
+        this.#fakeSelect.setAttribute("aria-expanded", "false");
+        this.#copyAccessibleNameFromRealSelect();
 
-        if (this.isDisabled) {
-            this.#fakeSelect.classList.add(this.options.classes.disabled);
+        if (this.options.el.required) {
+            this.#fakeSelect.setAttribute("aria-required", "true");
         }
+
+        this.#applyDisabledState();
 
         this.options.el.after(this.#fakeSelect);
         this.options.el.classList.add(this.options.classes.hideSelect);
+        this.options.el.tabIndex = -1;
+        this.options.el.setAttribute("aria-hidden", "true");
     }
 
-    /**
-     * @param {MouseEvent} event
-     */
-    #handleFakeSelectMousedown = (event) => {
-        if (this.isDisabled) {
+    #copyAccessibleNameFromRealSelect() {
+        const label = this.options.el.labels?.[0] ?? null;
+
+        if (label !== null) {
+            if (label.id === "") {
+                label.id = `${this.options.el.id}-label`;
+            }
+
+            this.#fakeSelect.setAttribute("aria-labelledby", label.id);
+
             return;
         }
 
-        event.preventDefault();
-    };
+        ["aria-labelledby", "aria-label"].forEach((attribute) => {
+            if (this.options.el.hasAttribute(attribute)) {
+                this.#fakeSelect.setAttribute(attribute, this.options.el.getAttribute(attribute));
+            }
+        });
+    }
 
-    /**
-     * @param {MouseEvent} event
-     */
-    #handleFakeSelectClick = (event) => {
+    #applyDisabledState() {
+        this.#fakeSelect.classList.toggle(this.options.classes.disabled, this.isDisabled);
+        this.#fakeSelect.tabIndex = this.isDisabled ? -1 : 0;
+
         if (this.isDisabled) {
-            return;
-        }
-
-        event.preventDefault();
-
-        if (this.#optionListProvider.visible === true) {
-            this.#optionListProvider.resetFilter();
-            this.#optionListProvider.hide();
+            this.#fakeSelect.setAttribute("aria-disabled", "true");
         } else {
-            this.options.el.focus();
-            this.#optionListProvider.show(true);
+            this.#fakeSelect.removeAttribute("aria-disabled");
         }
-    };
+    }
 
     /**
      * @param {object} event
@@ -214,32 +235,53 @@ export class SelectReplace extends Base {
     #handleOptionListClick = (event) => {
         const clickedOption = event.target.closest("[data-value]");
 
-        if (clickedOption === null || clickedOption.classList.contains(this.options.classes.disabled)) {
+        if (clickedOption === null) {
             return;
         }
 
-        const realOption = this.#optionListProvider.resolveRealOption(clickedOption);
+        this.#selectOrToggleOption(clickedOption);
+    };
+
+    /**
+     * @param {HTMLDivElement} fakeOption
+     */
+    #selectOrToggleOption = (fakeOption) => {
+        if (fakeOption.classList.contains(this.options.classes.disabled)) {
+            return;
+        }
+
+        const realOption = this.#optionListProvider.resolveRealOption(fakeOption);
 
         if (realOption === null) {
             return;
         }
 
-        if (this.isMultiple === false) {
+        if (this.isMultiple) {
+            this.#setSelectionState(realOption, fakeOption, !realOption.selected);
+            this.#placeholderProvider.refreshSelectedCount(this.selectedCount);
+            this.options.el.dispatchEvent(new Event("change", { bubbles: true }));
+
+            return;
+        }
+
+        const hasChanged = realOption.selected === false;
+
+        if (hasChanged) {
             this.#setSelectionState(
                 this.options.el.querySelector("option:checked"),
                 this.#optionListProvider.optionList.querySelector('[aria-selected="true"]'),
                 false,
             );
-            this.#setSelectionState(realOption, clickedOption, true);
-            this.#optionListProvider.resetFilter();
-            this.#optionListProvider.hide();
-            this.#placeholderProvider.placeholder = clickedOption.textContent;
-        } else {
-            this.#setSelectionState(realOption, clickedOption, !realOption.selected);
-            this.#placeholderProvider.refreshSelectedCount(this.selectedCount);
+            this.#setSelectionState(realOption, fakeOption, true);
+            this.#placeholderProvider.placeholder = fakeOption.textContent;
         }
 
-        this.options.el.dispatchEvent(new Event("change", { bubbles: true }));
+        this.#optionListProvider.resetFilter();
+        this.#optionListProvider.hide();
+
+        if (hasChanged) {
+            this.options.el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
     };
 
     #handleRealSelectChange = () => {
@@ -269,7 +311,7 @@ export class SelectReplace extends Base {
         if (this.isMultiple) {
             this.#placeholderProvider.refreshSelectedCount(realOptions.length);
         } else {
-            this.#placeholderProvider.placeholder = realOptions[0].textContent;
+            this.#placeholderProvider.placeholder = realOptions[0]?.textContent ?? "";
         }
     };
 

@@ -15,10 +15,17 @@ export class SearchProvider {
     #optionList = null;
 
     /**
-     * @param {object} options
+     * @type {Function}
      */
-    constructor(options) {
+    #onFilterApplied;
+
+    /**
+     * @param {object} options
+     * @param {Function} [onFilterApplied]
+     */
+    constructor(options, onFilterApplied = () => {}) {
         this.options = options;
+        this.#onFilterApplied = onFilterApplied;
     }
 
     /**
@@ -68,6 +75,10 @@ export class SearchProvider {
             ariaLabel: this.options.labels.searchPlaceholder,
         });
         this.#searchInput.classList.add(this.options.classes.searchInput);
+        this.#searchInput.setAttribute("role", "combobox");
+        this.#searchInput.setAttribute("aria-autocomplete", "list");
+        this.#searchInput.setAttribute("aria-expanded", "true");
+        this.#searchInput.setAttribute("aria-controls", this.#optionList.id);
 
         this.#searchInput.autocomplete = "off";
         this.#searchInput.spellcheck = false;
@@ -78,6 +89,7 @@ export class SearchProvider {
 
     #onInput = () => {
         this.applyFilter();
+        this.#onFilterApplied();
     };
 
     /**
@@ -97,7 +109,7 @@ export class SearchProvider {
     }
 
     /**
-     * @returns {number} - Number of visible options
+     * @returns {number}
      */
     applyFilter() {
         if (this.#optionList === null) {

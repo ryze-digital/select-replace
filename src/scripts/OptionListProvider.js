@@ -43,6 +43,11 @@ export class OptionListProvider {
     #observer;
 
     /**
+     * @type {HTMLDivElement|null}
+     */
+    #activeOption = null;
+
+    /**
      * @param {object} options
      * @param {HTMLDivElement} fakeSelect
      * @param {Function} clickCallback
@@ -53,7 +58,7 @@ export class OptionListProvider {
         this.#fakeSelect = fakeSelect;
         this.#clickCallback = clickCallback;
         this.#observer = observer;
-        this.#searchProvider = new SearchProvider(options);
+        this.#searchProvider = new SearchProvider(options, this.#activateFirstOptionIfActiveOptionHidden);
     }
 
     /**
@@ -71,6 +76,13 @@ export class OptionListProvider {
     }
 
     /**
+     * @returns {string}
+     */
+    get listboxId() {
+        return `${this.options.el.id}-listbox`;
+    }
+
+    /**
      * @returns {HTMLInputElement|null}
      */
     get searchInput() {
@@ -84,17 +96,44 @@ export class OptionListProvider {
         return this.#visible;
     }
 
+    /**
+     * @returns {HTMLDivElement|null}
+     */
+    get activeOption() {
+        return this.#activeOption;
+    }
+
+    /**
+     * @returns {HTMLDivElement[]}
+     */
+    get visibleEnabledOptions() {
+        if (this.#optionList === null) {
+            return [];
+        }
+
+        return Array.from(this.#optionList.querySelectorAll('[role="option"]:not([hidden])')).filter((optionEl) => {
+            return optionEl.classList.contains(this.options.classes.disabled) === false;
+        });
+    }
+
     #createOptionList() {
         this.#optionListContainer = document.createElement("div");
         this.#optionListContainer.classList.add(this.options.classes.optionList);
         this.#optionListContainer.style.display = "none";
-        this.#optionListContainer.ariaExpanded = "false";
         this.#optionListContainer.dataset.id = this.options.el.id;
         this.#optionListContainer.addEventListener("click", this.#clickCallback);
         this.#optionListContainer.addEventListener("mousedown", this.#preventFocusLossOnOptionClick);
 
         this.#optionList = document.createElement("div");
+        this.#optionList.id = this.listboxId;
         this.#optionList.setAttribute("role", "listbox");
+        this.#copyAccessibleNameFromFakeSelect(this.#optionList);
+
+        if (this.options.el.multiple) {
+            this.#optionList.setAttribute("aria-multiselectable", "true");
+        }
+
+        this.#fakeSelect.setAttribute("aria-controls", this.listboxId);
 
         this.#optionListContainer.append(this.#optionList);
         this.#searchProvider.createSearchElements(this.#optionListContainer, this.#optionList);
@@ -103,7 +142,20 @@ export class OptionListProvider {
         this.options.optionList.appendTo.append(this.#optionListContainer);
     }
 
+    /**
+     * @param {HTMLDivElement} el
+     */
+    #copyAccessibleNameFromFakeSelect(el) {
+        ["aria-labelledby", "aria-label"].forEach((attribute) => {
+            if (this.#fakeSelect.hasAttribute(attribute)) {
+                el.setAttribute(attribute, this.#fakeSelect.getAttribute(attribute));
+            }
+        });
+    }
+
     syncOptions() {
+        const previousActiveId = this.#activeOption?.id ?? null;
+
         this.#optionList.innerHTML = "";
 
         Array.from(this.options.el.children).forEach((child) => {
@@ -115,6 +167,12 @@ export class OptionListProvider {
         });
 
         this.#searchProvider.applyFilter();
+
+        this.#activeOption = null;
+        this.setActiveOption(
+            previousActiveId === null ? null : this.#optionList.querySelector(`[id="${previousActiveId}"]`),
+            false,
+        );
     }
 
     /**
@@ -153,6 +211,7 @@ export class OptionListProvider {
     #createOptionElement(option, parentDisabled = false) {
         const optionEl = document.createElement("div");
 
+        optionEl.id = `${this.options.el.id}-option-${option.index}`;
         optionEl.textContent = option.text;
         optionEl.setAttribute("role", "option");
         optionEl.setAttribute("aria-selected", option.selected ? "true" : "false");
@@ -190,7 +249,7 @@ export class OptionListProvider {
 
         this.updatePosition();
         this.#optionListContainer.style.display = "block";
-        this.#optionListContainer.ariaExpanded = "true";
+        this.#fakeSelect.setAttribute("aria-expanded", "true");
         this.#visible = true;
 
         document.addEventListener("click", this.#handleOutsideClick);
@@ -201,41 +260,114 @@ export class OptionListProvider {
         }
     }
 
-    /**
-     * @param {boolean} [extend]
-     */
-    selectNextVisibleOption(extend = false) {
-        const visibleOptions = this.#getVisibleEnabledOptionElements();
-        const nextOption = visibleOptions[visibleOptions.indexOf(this.#getLastSelectedVisibleOption()) + 1];
-
-        if (nextOption === undefined) {
-            return;
-        }
-
-        this.#setSelectedOptionByElement(nextOption, extend);
-    }
-
-    /**
-     * @param {boolean} [extend]
-     */
-    selectPreviousVisibleOption(extend = false) {
-        const visibleOptions = this.#getVisibleEnabledOptionElements();
-        const currentIndex = visibleOptions.indexOf(this.#getFirstSelectedVisibleOption());
-
-        if (currentIndex <= 0) {
-            return;
-        }
-
-        this.#setSelectedOptionByElement(visibleOptions[currentIndex - 1], extend);
-    }
-
     hide() {
+        if (this.optionListCreated === false) {
+            return;
+        }
+
         this.#optionListContainer.style.display = "none";
-        this.#optionListContainer.ariaExpanded = "false";
+        this.#fakeSelect.setAttribute("aria-expanded", "false");
         this.#visible = false;
+        this.setActiveOption(null);
 
         document.removeEventListener("click", this.#handleOutsideClick);
         window.removeEventListener("resize", this.#handleResize);
+    }
+
+    /**
+     * @param {HTMLDivElement|null} optionEl
+     * @param {boolean} [scrollIntoView]
+     */
+    setActiveOption(optionEl, scrollIntoView = true) {
+        if (this.#activeOption === optionEl) {
+            return;
+        }
+
+        this.#activeOption?.classList.remove(this.options.classes.active);
+        this.#activeOption = optionEl;
+
+        if (optionEl !== null) {
+            optionEl.classList.add(this.options.classes.active);
+
+            if (scrollIntoView) {
+                optionEl.scrollIntoView?.({ block: "nearest" });
+            }
+        }
+
+        [this.#fakeSelect, this.searchInput].forEach((combobox) => {
+            if (combobox === null) {
+                return;
+            }
+
+            if (optionEl === null) {
+                combobox.removeAttribute("aria-activedescendant");
+            } else {
+                combobox.setAttribute("aria-activedescendant", optionEl.id);
+            }
+        });
+    }
+
+    activateFirstOption() {
+        this.setActiveOption(this.visibleEnabledOptions[0] ?? null);
+    }
+
+    activateLastOption() {
+        this.setActiveOption(this.visibleEnabledOptions.at(-1) ?? null);
+    }
+
+    activateSelectedOrFirstOption() {
+        const options = this.visibleEnabledOptions;
+        const selectedOption = options.find((optionEl) => {
+            return optionEl.getAttribute("aria-selected") === "true";
+        });
+
+        this.setActiveOption(selectedOption ?? options[0] ?? null);
+    }
+
+    /**
+     * @param {number} delta
+     */
+    moveActiveOption(delta) {
+        const options = this.visibleEnabledOptions;
+
+        if (options.length === 0) {
+            return;
+        }
+
+        const currentIndex = options.indexOf(this.#activeOption);
+        let nextIndex;
+
+        if (currentIndex === -1) {
+            nextIndex = delta > 0 ? 0 : options.length - 1;
+        } else {
+            nextIndex = Math.min(Math.max(currentIndex + delta, 0), options.length - 1);
+        }
+
+        this.setActiveOption(options[nextIndex]);
+    }
+
+    /**
+     * @param {string} prefix
+     * @param {boolean} [skipActiveOption]
+     */
+    activateOptionByPrefix(prefix, skipActiveOption = false) {
+        const options = this.visibleEnabledOptions;
+
+        if (options.length === 0) {
+            return;
+        }
+
+        const startIndex = skipActiveOption ? options.indexOf(this.#activeOption) + 1 : 0;
+
+        for (let offset = 0; offset < options.length; offset += 1) {
+            const candidate = options[(startIndex + offset) % options.length];
+
+            if (candidate.textContent.trim().toLowerCase().startsWith(prefix)) {
+                this.setActiveOption(candidate);
+
+                return;
+            }
+        }
     }
 
     updatePosition() {
@@ -277,51 +409,13 @@ export class OptionListProvider {
         return this.options.el.querySelectorAll("option")[optionIndex] ?? null;
     }
 
-    /**
-     * @returns {HTMLDivElement[]}
-     */
-    #getVisibleEnabledOptionElements() {
-        return Array.from(this.#optionList.querySelectorAll('[role="option"]:not([hidden])')).filter((optionEl) => {
-            return optionEl.classList.contains(this.options.classes.disabled) === false;
-        });
-    }
-
-    /**
-     * @returns {HTMLDivElement|null}
-     */
-    #getFirstSelectedVisibleOption() {
-        return this.#optionList.querySelector('[role="option"][aria-selected="true"]:not([hidden])');
-    }
-
-    /**
-     * @returns {HTMLDivElement|null}
-     */
-    #getLastSelectedVisibleOption() {
-        const selected = this.#optionList.querySelectorAll('[role="option"][aria-selected="true"]:not([hidden])');
-
-        return selected[selected.length - 1] ?? null;
-    }
-
-    /**
-     * @param {HTMLDivElement} optionEl
-     * @param {boolean} [extend]
-     */
-    #setSelectedOptionByElement(optionEl, extend = false) {
-        const realOption = this.resolveRealOption(optionEl);
-
-        if (realOption === null || realOption.disabled) {
+    #activateFirstOptionIfActiveOptionHidden = () => {
+        if (this.#activeOption !== null && this.visibleEnabledOptions.includes(this.#activeOption)) {
             return;
         }
 
-        if (this.options.el.multiple && extend) {
-            realOption.selected = true;
-        } else {
-            this.options.el.selectedIndex = realOption.index;
-        }
-
-        this.options.el.dispatchEvent(new Event("change", { bubbles: true }));
-        optionEl.scrollIntoView({ block: "nearest" });
-    }
+        this.activateFirstOption();
+    };
 
     /**
      * @returns {object}
