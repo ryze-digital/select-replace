@@ -2,6 +2,18 @@
 
 ![Run linter(s) workflow status](https://github.com/ryze-digital/select-replace/actions/workflows/run-lint.yml/badge.svg)
 
+> [!IMPORTANT]
+> **Do you really need this library?** If you only want a styled option list for a single select, use a
+> [native customizable select](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select)
+> (`appearance: base-select`) instead. The main purpose of this library is to give **multiple selects** the same
+> dropdown UX as single selects, because they still cannot be styled natively.
+
+| ✅ Use this library if you need …                               | ❌ Use a native select if you …                                  |
+|-----------------------------------------------------------------|------------------------------------------------------------------|
+| a `<select multiple>` that opens as a dropdown like a single one | only want to style a single select and its option list           |
+| a search field to filter the option list                        | don't need a search field                                        |
+| the same look & behaviour for single and multiple selects       | can rely on progressive enhancement in browsers without support |
+
 ## Install
 
 ```sh
