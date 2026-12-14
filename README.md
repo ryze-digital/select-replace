@@ -150,8 +150,9 @@ option list is appended to the same document (or shadow root) as the select via 
 | `Tab`                          |                                                          | Selects the highlighted option (single select only) and closes the list                    |
 | Printable characters           | Opens the list and jumps to the first matching option    | Jumps to the next option starting with the typed character(s)                              |
 
-By default, the list also opens as soon as the fake select receives focus (`openOnFocus: true`). No option is
-highlighted then, so screen readers announce the name and state of the combobox instead of jumping straight to an option.
+By default, the list also opens as soon as the fake select receives focus (`openOnFocus: true`). When the list opens on
+focus or by click, no option is highlighted, so screen readers announce the name and state of the combobox instead of
+jumping straight to an option and mouse users see no keyboard highlight.
 If no option is highlighted, the first arrow key or `PageUp` / `PageDown` moves the visual focus to the selected option
 (or the first one). The fake select gets
 the class `has-focus` while it or the search input has focus, so projects can style both states alike. Disabled

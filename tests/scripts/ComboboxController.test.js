@@ -506,10 +506,21 @@ describe("ComboboxController", () => {
 
             expect(document.activeElement).toBe(combobox);
             expect(isOpen()).toBe(true);
+            expect(getActiveOption()).toBeNull();
+            expect(combobox.hasAttribute("aria-activedescendant")).toBe(false);
 
             combobox.click();
 
             expect(isOpen()).toBe(false);
+        });
+
+        it("moves the visual focus to the selected option with the first arrow key after opening by click", () => {
+            const { combobox } = setup({ value: "banana" });
+
+            combobox.click();
+            keydown(combobox, "ArrowDown");
+
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
         });
 
         it("selects a clicked option and closes the list", () => {

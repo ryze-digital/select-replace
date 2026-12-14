@@ -265,7 +265,7 @@ export class ComboboxController {
         if (this.#isOpen) {
             this.#close();
         } else {
-            this.#open({ focusSearchInput: true });
+            this.#open({ focusSearchInput: true, activateSelectedOption: false });
         }
     };
 
