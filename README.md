@@ -145,12 +145,15 @@ option list is appended to the same document (or shadow root) as the select via 
 | `Alt+ArrowUp`                  |                                                          | Selects the highlighted option and closes the list                                         |
 | `Home` / `End`                 | Opens the list, visual focus on the first / last option  | Moves the visual focus to the first / last option                                          |
 | `PageUp` / `PageDown`          |                                                          | Moves the visual focus by ten options                                                      |
-| `Enter` / `Space`              | Opens the list                                           | Selects the highlighted option and closes the list (multiple: toggles it, list stays open) |
+| `Enter` / `Space`              | Opens the list                                           | Selects the highlighted option and closes the list (multiple: toggles it, list stays open), closes the list if no option is highlighted |
 | `Escape`                       |                                                          | Closes the list without changing the selection                                             |
 | `Tab`                          |                                                          | Selects the highlighted option (single select only) and closes the list                    |
 | Printable characters           | Opens the list and jumps to the first matching option    | Jumps to the next option starting with the typed character(s)                              |
 
-By default, the list also opens as soon as the fake select receives focus (`openOnFocus: true`). The fake select gets
+By default, the list also opens as soon as the fake select receives focus (`openOnFocus: true`). No option is
+highlighted then, so screen readers announce the name and state of the combobox instead of jumping straight to an option.
+If no option is highlighted, the first arrow key or `PageUp` / `PageDown` moves the visual focus to the selected option
+(or the first one). The fake select gets
 the class `has-focus` while it or the search input has focus, so projects can style both states alike. Disabled
 options and disabled optgroups are skipped by the keyboard navigation.
 

@@ -335,15 +335,14 @@ export class OptionListProvider {
         }
 
         const currentIndex = options.indexOf(this.#activeOption);
-        let nextIndex;
 
         if (currentIndex === -1) {
-            nextIndex = delta > 0 ? 0 : options.length - 1;
-        } else {
-            nextIndex = Math.min(Math.max(currentIndex + delta, 0), options.length - 1);
+            this.activateSelectedOrFirstOption();
+
+            return;
         }
 
-        this.setActiveOption(options[nextIndex]);
+        this.setActiveOption(options[Math.min(Math.max(currentIndex + delta, 0), options.length - 1)]);
     }
 
     /**

@@ -167,7 +167,7 @@ describe("ComboboxController", () => {
     });
 
     describe("focus", () => {
-        it("opens the list on focus and moves the visual focus to the selected option", () => {
+        it("opens the list on focus without moving the visual focus into it", () => {
             const { combobox } = setup({ value: "banana" });
 
             combobox.focus();
@@ -175,8 +175,21 @@ describe("ComboboxController", () => {
             expect(isOpen()).toBe(true);
             expect(combobox.getAttribute("aria-expanded")).toBe("true");
             expect(combobox.classList.contains("has-focus")).toBe(true);
+            expect(getActiveOption()).toBeNull();
+            expect(combobox.hasAttribute("aria-activedescendant")).toBe(false);
+        });
+
+        it("moves the visual focus to the selected option with the first arrow key after opening on focus", () => {
+            const { combobox } = setup({ value: "banana" });
+
+            combobox.focus();
+            keydown(combobox, "ArrowUp");
+
             expect(getActiveOption()).toBe(getFakeOption("banana"));
             expect(combobox.getAttribute("aria-activedescendant")).toBe("test-option-1");
+
+            keydown(combobox, "ArrowDown");
+            expect(getActiveOption()).toBe(getFakeOption("blueberry"));
         });
 
         it("does not open the list on focus when openOnFocus is disabled", () => {
@@ -255,6 +268,7 @@ describe("ComboboxController", () => {
             const { combobox } = setup({ value: "banana" });
 
             combobox.focus();
+            keydown(combobox, "ArrowDown");
             keydown(combobox, "PageDown");
             expect(getActiveOption()).toBe(getFakeOption("cherry"));
 
@@ -269,6 +283,7 @@ describe("ComboboxController", () => {
             select.addEventListener("change", onChange);
             combobox.focus();
             keydown(combobox, "ArrowDown");
+            keydown(combobox, "ArrowDown");
             keydown(combobox, "Enter");
 
             expect(select.value).toBe("blueberry");
@@ -279,7 +294,7 @@ describe("ComboboxController", () => {
             expect(getFakeOption("banana").getAttribute("aria-selected")).toBe("false");
         });
 
-        it("does not fire change when the already selected option is confirmed", () => {
+        it("closes the list without change when confirming before moving the visual focus", () => {
             const { select, combobox } = setup({ value: "banana" });
             const onChange = jest.fn();
 
@@ -312,6 +327,7 @@ describe("ComboboxController", () => {
 
             combobox.focus();
             keydown(combobox, "ArrowDown");
+            keydown(combobox, "ArrowDown");
             const event = keydown(combobox, "Tab");
 
             expect(event.defaultPrevented).toBe(false);
@@ -323,6 +339,7 @@ describe("ComboboxController", () => {
             const { select, combobox } = setup({ value: "banana" });
 
             combobox.focus();
+            keydown(combobox, "ArrowDown");
             keydown(combobox, "ArrowDown");
             keydown(combobox, "ArrowUp", { altKey: true });
 
@@ -374,6 +391,7 @@ describe("ComboboxController", () => {
             select.addEventListener("change", onChange);
             combobox.focus();
             keydown(combobox, "ArrowDown");
+            keydown(combobox, "ArrowDown");
             keydown(combobox, " ");
 
             expect(select.querySelector('[value="banana"]').selected).toBe(true);
@@ -410,7 +428,7 @@ describe("ComboboxController", () => {
             expect(searchInput.getAttribute("role")).toBe("combobox");
             expect(searchInput.getAttribute("aria-controls")).toBe("test-listbox");
             expect(searchInput.getAttribute("aria-autocomplete")).toBe("list");
-            expect(searchInput.getAttribute("aria-activedescendant")).toBe("test-option-0");
+            expect(searchInput.hasAttribute("aria-activedescendant")).toBe(false);
         });
 
         it("moves focus into the search input when typing or pressing Tab", () => {
@@ -438,6 +456,9 @@ describe("ComboboxController", () => {
             keydown(combobox, "Tab");
 
             const searchInput = document.querySelector(".option-list-search");
+
+            keydown(searchInput, "ArrowDown");
+            expect(searchInput.getAttribute("aria-activedescendant")).toBe("test-option-0");
 
             keydown(searchInput, "ArrowDown");
             expect(searchInput.getAttribute("aria-activedescendant")).toBe("test-option-1");

@@ -227,7 +227,7 @@ export class ComboboxController {
             return;
         }
 
-        this.#open();
+        this.#open({ activateSelectedOption: false });
     };
 
     /**
@@ -326,6 +326,12 @@ export class ComboboxController {
 
         if (this.#isOpen === false) {
             this.#open();
+
+            return;
+        }
+
+        if (this.#optionListProvider.activeOption === null) {
+            this.#close();
 
             return;
         }
