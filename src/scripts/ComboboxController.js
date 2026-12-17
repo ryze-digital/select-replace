@@ -382,8 +382,6 @@ export class ComboboxController {
     }
 
     /**
-     * Keys pressed while an input method editor composes a character (e.g. for Japanese or Chinese) belong to the
-     * editor. Safari reports the Enter key confirming the composition after compositionend, but with keyCode 229.
      * @param {KeyboardEvent} event
      * @returns {boolean}
      */
@@ -392,7 +390,6 @@ export class ComboboxController {
     }
 
     /**
-     * While the user is typing, a space belongs to the searched text instead of selecting an option.
      * @param {KeyboardEvent} event
      * @returns {boolean}
      */
