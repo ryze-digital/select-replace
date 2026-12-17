@@ -44,6 +44,8 @@ Use the provided `configure` mixin to define your select replace defaults.
 | fake-select.icon               | Map    |           | The arrow down icon (aka select box indicator)                         |
 | fake-select.icon.color         | Color  | `#cccccc` |                                                                        |
 | fake-select.icon.size          | Number | `9px`     |                                                                        |
+| option-list                    | Map    |           | Configuration options for the option list                              |
+| option-list.match-anchor-width | Bool   | `true`    | Gives the option list the width of the fake select                     |
 
 
 Check out [the actual configure mixin](src/styles/_config.scss) for better understanding.
@@ -60,6 +62,10 @@ There are seperate mixins for the replaced select and the option list.
     @include select-replace.option-list();
 }
 ```
+
+> [!NOTE]
+> This library uses [CSS anchor positioning](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning)
+> for the option list. If you need broader browser support, stay with v2.
 
 The original `<select>` field stays in the DOM for form submission and `change` events, but it is removed from the tab
 order and the accessibility tree (`tabindex="-1"`, `aria-hidden="true"`). The fake select takes over as focusable
@@ -99,7 +105,6 @@ new SelectReplace({...}).init();
 |----------------------|-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
 | el                   | HTMLElement | `document.querySelector('select')`                                                                                                                                                                                                                                                                                                                                                                                         | Container to which the library should be bound                              |
 | optionList           | object      |                                                                                                                                                                                                                                                                                                                                                                                                                            | Configuration options especially for the option list                        |
-| optionList.calcWidth | boolean     | `true`                                                                                                                                                                                                                                                                                                                                                                                                                     | Make option list the same width as select field                             |
 | optionList.appendTo  | HTMLElement | `document.body`                                                                                                                                                                                                                                                                                                                                                                                                            | Container in which the option list get appended                             |
 | classes              | object      | <pre>{<br>&nbsp;&nbsp;fakeSelect: 'select-replace',<br>&nbsp;&nbsp;placeholder: 'placeholder',<br>&nbsp;&nbsp;optionList: 'option-list',<br>&nbsp;&nbsp;searchInput: 'option-list-search',<br>&nbsp;&nbsp;noResults: 'option-list-empty',<br>&nbsp;&nbsp;hideSelect: 'visually-hidden',<br>&nbsp;&nbsp;focussed: 'has-focus',<br>&nbsp;&nbsp;active: 'active',<br>&nbsp;&nbsp;disabled: 'disabled',<br>&nbsp;&nbsp;optgroup: 'option-list-group'<br>}</pre> | Selectors that are used internally or states that will be added to elements |
 | search               | boolean     | `false`                                                                                                                                                                                                                                                                                                                                                                                                                    | Enables a search input above the option list for filtering visible options  |
@@ -126,14 +131,6 @@ need to call `init()` to initiate the needed DOM modifications. This method does
 
 After doing some modifications to the `<select>` field, you have to call `update()` to reflect these changes to the fake
 select. This method does not have any parameters yet.
-
-</details>
-
-<details>
-<summary>reposition()</summary>
-
-You can manually call `reposition()` to recalculate and update the positions of the fake dropdown list. This method does
-not have any parameters yet.
 
 </details>
 
@@ -209,4 +206,5 @@ Checkout this repository and use the [/demos](/demos) folder as document root to
 - [Programmatic control](/demos/programmatic-control.html)
 - [Form reset](/demos/form-reset.html)
 - [Option list appended to custom container](/demos/option-list-appended-to-custom-container.html)
+- [Select in fixed scrollable overlay](/demos/select-in-fixed-scrollable-overlay.html)
 - [Form with select events](/demos/form-with-select-events.html)
