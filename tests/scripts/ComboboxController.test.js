@@ -417,6 +417,21 @@ describe("ComboboxController", () => {
             expect(isOpen()).toBe(false);
         });
 
+        it("ignores keys pressed during an input method composition", () => {
+            const { select, combobox } = setup({ options: { openOnFocus: false } });
+
+            combobox.focus();
+            keydown(combobox, "b", { isComposing: true });
+
+            expect(isOpen()).toBe(false);
+
+            keydown(combobox, "ArrowDown");
+            keydown(combobox, "Enter", { isComposing: true });
+
+            expect(isOpen()).toBe(true);
+            expect(select.value).toBe("apple");
+        });
+
         it("opens the closed list when typing", () => {
             const { combobox } = setup({ options: { openOnFocus: false } });
 
@@ -492,6 +507,22 @@ describe("ComboboxController", () => {
             keydown(combobox, "Tab");
 
             expect(document.activeElement).toBe(searchInput);
+        });
+
+        it("ignores keys pressed in the search input during an input method composition", () => {
+            const { select, combobox } = setup({ options: { search: true } });
+
+            combobox.focus();
+            keydown(combobox, "Tab");
+
+            const searchInput = document.querySelector(".option-list-search");
+
+            keydown(searchInput, "ArrowDown");
+            keydown(searchInput, "ArrowDown");
+            keydown(searchInput, "Enter", { isComposing: true });
+
+            expect(select.value).toBe("apple");
+            expect(isOpen()).toBe(true);
         });
 
         it("navigates and selects from the search input and returns the focus", () => {

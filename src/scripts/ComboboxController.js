@@ -281,7 +281,7 @@ export class ComboboxController {
      * @param {KeyboardEvent} event
      */
     #onKeydown = (event) => {
-        if (this.#isDisabled) {
+        if (this.#isDisabled || this.#isComposing(event)) {
             return;
         }
 
@@ -303,6 +303,10 @@ export class ComboboxController {
      * @param {KeyboardEvent} event
      */
     #onSearchKeydown = (event) => {
+        if (this.#isComposing(event)) {
+            return;
+        }
+
         this.#searchKeyHandlers[event.key]?.(event);
     };
 
@@ -375,6 +379,16 @@ export class ComboboxController {
 
     #forwardTypedCharacterToSearchInput() {
         this.#optionListProvider.searchInput.focus();
+    }
+
+    /**
+     * Keys pressed while an input method editor composes a character (e.g. for Japanese or Chinese) belong to the
+     * editor. Safari reports the Enter key confirming the composition after compositionend, but with keyCode 229.
+     * @param {KeyboardEvent} event
+     * @returns {boolean}
+     */
+    #isComposing(event) {
+        return event.isComposing || event.keyCode === 229;
     }
 
     /**
