@@ -281,11 +281,11 @@ export class ComboboxController {
      * @param {KeyboardEvent} event
      */
     #onKeydown = (event) => {
-        if (this.#isDisabled) {
+        if (this.#isDisabled || this.#isComposing(event)) {
             return;
         }
 
-        const key = event.key === " " ? "Space" : event.key;
+        const key = this.#isSpaceKey(event) ? "Space" : event.key;
         const handler = this.#keyHandlers[key];
 
         if (handler !== undefined) {
@@ -303,6 +303,10 @@ export class ComboboxController {
      * @param {KeyboardEvent} event
      */
     #onSearchKeydown = (event) => {
+        if (this.#isComposing(event)) {
+            return;
+        }
+
         this.#searchKeyHandlers[event.key]?.(event);
     };
 
@@ -353,13 +357,44 @@ export class ComboboxController {
 
         event.preventDefault();
 
-        const { prefix, isRepeatedCharacter } = this.#typeAhead.push(event.key);
+        this.#typeAhead.push(event.key);
+        this.#activateOptionByTypeAhead();
+    }
 
-        this.#optionListProvider.activateOptionByPrefix(prefix, isRepeatedCharacter);
+    #activateOptionByTypeAhead() {
+        const options = this.#optionListProvider.visibleEnabledOptions;
+        const currentOption = this.#optionListProvider.activeOption ?? this.#optionListProvider.selectedOption;
+        const index = this.#typeAhead.findMatch(
+            options,
+            (optionEl) => {
+                return optionEl.textContent;
+            },
+            options.indexOf(currentOption),
+        );
+
+        if (index !== -1) {
+            this.#optionListProvider.setActiveOption(options[index]);
+        }
     }
 
     #forwardTypedCharacterToSearchInput() {
         this.#optionListProvider.searchInput.focus();
+    }
+
+    /**
+     * @param {KeyboardEvent} event
+     * @returns {boolean}
+     */
+    #isComposing(event) {
+        return event.isComposing || event.keyCode === 229;
+    }
+
+    /**
+     * @param {KeyboardEvent} event
+     * @returns {boolean}
+     */
+    #isSpaceKey(event) {
+        return event.key === " " && this.#typeAhead.isActive === false;
     }
 
     /**

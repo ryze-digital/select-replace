@@ -362,14 +362,74 @@ describe("ComboboxController", () => {
             keydown(combobox, "b");
             expect(getActiveOption()).toBe(getFakeOption("banana"));
 
-            jest.advanceTimersByTime(600);
+            jest.advanceTimersByTime(1100);
             keydown(combobox, "b");
             keydown(combobox, "l");
             expect(getActiveOption()).toBe(getFakeOption("blueberry"));
 
-            jest.advanceTimersByTime(600);
+            jest.advanceTimersByTime(1100);
             keydown(combobox, "C");
             expect(getActiveOption()).toBe(getFakeOption("cherry"));
+        });
+
+        it("starts searching after the selected option", () => {
+            const { combobox } = setup({ value: "banana", options: { openOnFocus: false } });
+
+            combobox.focus();
+            keydown(combobox, "b");
+
+            expect(getActiveOption()).toBe(getFakeOption("blueberry"));
+        });
+
+        it("keeps the active option while it matches the typed characters", () => {
+            const { combobox } = setup({ value: "blueberry", options: { openOnFocus: false } });
+
+            combobox.focus();
+            keydown(combobox, "b");
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
+
+            keydown(combobox, "a");
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
+
+            keydown(combobox, "n");
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
+        });
+
+        it("treats Space as part of the typed characters while typing", () => {
+            jest.useFakeTimers();
+
+            const { select, combobox } = setup();
+
+            combobox.focus();
+            keydown(combobox, "b");
+
+            const event = keydown(combobox, " ");
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(select.value).toBe("apple");
+            expect(isOpen()).toBe(true);
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
+
+            jest.advanceTimersByTime(1100);
+            keydown(combobox, " ");
+
+            expect(select.value).toBe("banana");
+            expect(isOpen()).toBe(false);
+        });
+
+        it("ignores keys pressed during an input method composition", () => {
+            const { select, combobox } = setup({ options: { openOnFocus: false } });
+
+            combobox.focus();
+            keydown(combobox, "b", { isComposing: true });
+
+            expect(isOpen()).toBe(false);
+
+            keydown(combobox, "ArrowDown");
+            keydown(combobox, "Enter", { isComposing: true });
+
+            expect(isOpen()).toBe(true);
+            expect(select.value).toBe("apple");
         });
 
         it("opens the closed list when typing", () => {
@@ -447,6 +507,22 @@ describe("ComboboxController", () => {
             keydown(combobox, "Tab");
 
             expect(document.activeElement).toBe(searchInput);
+        });
+
+        it("ignores keys pressed in the search input during an input method composition", () => {
+            const { select, combobox } = setup({ options: { search: true } });
+
+            combobox.focus();
+            keydown(combobox, "Tab");
+
+            const searchInput = document.querySelector(".option-list-search");
+
+            keydown(searchInput, "ArrowDown");
+            keydown(searchInput, "ArrowDown");
+            keydown(searchInput, "Enter", { isComposing: true });
+
+            expect(select.value).toBe("apple");
+            expect(isOpen()).toBe(true);
         });
 
         it("navigates and selects from the search input and returns the focus", () => {
