@@ -395,6 +395,28 @@ describe("ComboboxController", () => {
             expect(getActiveOption()).toBe(getFakeOption("banana"));
         });
 
+        it("treats Space as part of the typed characters while typing", () => {
+            jest.useFakeTimers();
+
+            const { select, combobox } = setup();
+
+            combobox.focus();
+            keydown(combobox, "b");
+
+            const event = keydown(combobox, " ");
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(select.value).toBe("apple");
+            expect(isOpen()).toBe(true);
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
+
+            jest.advanceTimersByTime(1100);
+            keydown(combobox, " ");
+
+            expect(select.value).toBe("banana");
+            expect(isOpen()).toBe(false);
+        });
+
         it("opens the closed list when typing", () => {
             const { combobox } = setup({ options: { openOnFocus: false } });
 

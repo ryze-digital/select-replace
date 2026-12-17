@@ -285,7 +285,7 @@ export class ComboboxController {
             return;
         }
 
-        const key = event.key === " " ? "Space" : event.key;
+        const key = this.#isSpaceKey(event) ? "Space" : event.key;
         const handler = this.#keyHandlers[key];
 
         if (handler !== undefined) {
@@ -375,6 +375,15 @@ export class ComboboxController {
 
     #forwardTypedCharacterToSearchInput() {
         this.#optionListProvider.searchInput.focus();
+    }
+
+    /**
+     * While the user is typing, a space belongs to the searched text instead of selecting an option.
+     * @param {KeyboardEvent} event
+     * @returns {boolean}
+     */
+    #isSpaceKey(event) {
+        return event.key === " " && this.#typeAhead.isActive === false;
     }
 
     /**
