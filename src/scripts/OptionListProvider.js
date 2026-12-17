@@ -437,14 +437,33 @@ export class OptionListProvider {
      * @param {object} event
      */
     #handleOutsideClick = (event) => {
-        if (event.composedPath()[0].closest(`.${this.options.classes.fakeSelect}`) === this.#fakeSelect) {
+        const target = event.composedPath()[0];
+
+        if (
+            target.closest(`.${this.options.classes.fakeSelect}`) === this.#fakeSelect ||
+            this.#isRealSelectOrItsLabel(target)
+        ) {
             return;
         }
 
-        if (event.composedPath()[0].closest(`.${this.options.classes.optionList}`) === null && this.#visible === true) {
+        if (target.closest(`.${this.options.classes.optionList}`) === null && this.#visible === true) {
             this.hide();
         }
     };
+
+    /**
+     * @param {Element} target
+     * @returns {boolean}
+     */
+    #isRealSelectOrItsLabel(target) {
+        if (target === this.options.el) {
+            return true;
+        }
+
+        const label = target.closest("label");
+
+        return label !== null && Array.from(this.options.el.labels ?? []).includes(label);
+    }
 
     #handleResize = ReduceFunctionCalls.throttle(() => {
         this.updatePosition();

@@ -551,6 +551,16 @@ describe("ComboboxController", () => {
 
             expect(isOpen()).toBe(false);
         });
+
+        it("keeps the list open when the label of the real select is clicked", () => {
+            const { select, combobox } = setup();
+
+            select.focus();
+            document.querySelector("label").click();
+
+            expect(isOpen()).toBe(true);
+            expect(combobox.getAttribute("aria-expanded")).toBe("true");
+        });
     });
 
     describe("disabled select", () => {
