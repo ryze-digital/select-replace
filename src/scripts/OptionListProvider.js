@@ -120,6 +120,17 @@ export class OptionListProvider {
         });
     }
 
+    /**
+     * @returns {HTMLElement|null}
+     */
+    get selectedOption() {
+        return (
+            this.visibleEnabledOptions.find((optionEl) => {
+                return optionEl.getAttribute("aria-selected") === "true";
+            }) ?? null
+        );
+    }
+
     #createOptionList() {
         this.#optionListContainer = document.createElement("div");
         this.#optionListContainer.classList.add(this.options.classes.optionList);
@@ -327,12 +338,7 @@ export class OptionListProvider {
     }
 
     activateSelectedOrFirstOption() {
-        const options = this.visibleEnabledOptions;
-        const selectedOption = options.find((optionEl) => {
-            return optionEl.getAttribute("aria-selected") === "true";
-        });
-
-        this.setActiveOption(selectedOption ?? options[0] ?? null);
+        this.setActiveOption(this.selectedOption ?? this.visibleEnabledOptions[0] ?? null);
     }
 
     /**
@@ -354,30 +360,6 @@ export class OptionListProvider {
         }
 
         this.setActiveOption(options[Math.min(Math.max(currentIndex + delta, 0), options.length - 1)]);
-    }
-
-    /**
-     * @param {string} prefix
-     * @param {boolean} [skipActiveOption]
-     */
-    activateOptionByPrefix(prefix, skipActiveOption = false) {
-        const options = this.visibleEnabledOptions;
-
-        if (options.length === 0) {
-            return;
-        }
-
-        const startIndex = skipActiveOption ? options.indexOf(this.#activeOption) + 1 : 0;
-
-        for (let offset = 0; offset < options.length; offset += 1) {
-            const candidate = options[(startIndex + offset) % options.length];
-
-            if (candidate.textContent.trim().toLowerCase().startsWith(prefix)) {
-                this.setActiveOption(candidate);
-
-                return;
-            }
-        }
     }
 
     resetFilter() {

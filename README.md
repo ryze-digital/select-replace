@@ -1,5 +1,6 @@
 # RYZE Digital Select Replace
 
+![Run tests workflow status](https://github.com/ryze-digital/select-replace/actions/workflows/run-tests.yml/badge.svg)
 ![Run linter(s) workflow status](https://github.com/ryze-digital/select-replace/actions/workflows/run-lint.yml/badge.svg)
 
 > [!IMPORTANT]
