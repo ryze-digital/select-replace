@@ -247,3 +247,24 @@ select {
         }
     }
 }
+.overlay {
+    position: fixed;
+    inset: 2rem;
+    overflow: {
+        y: auto;
+    }
+    background: {
+        color: #fafafa;
+    }
+    border: {
+        color: lightgray;
+        width: 1px;
+        style: solid;
+        radius: 1rem;
+    }
+    .overlay-content {
+        display: grid;
+        gap: 0.5rem;
+        padding: 60vh 2rem;
+    }
+}

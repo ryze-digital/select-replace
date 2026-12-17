@@ -40,7 +40,6 @@ export class SelectReplace extends Base {
             {
                 el: document.querySelector("select"),
                 optionList: {
-                    calcWidth: true,
                     appendTo: document.body,
                 },
                 classes: {
@@ -139,14 +138,6 @@ export class SelectReplace extends Base {
             this.#placeholderProvider.placeholder = this.options.el.querySelector("option:checked")?.textContent ?? "";
         }
     };
-
-    reposition() {
-        if (this.#optionListProvider.optionListCreated === false || this.isDisabled) {
-            return;
-        }
-
-        this.#optionListProvider.updatePosition();
-    }
 
     /**
      * @returns {number}

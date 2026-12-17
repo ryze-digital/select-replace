@@ -1,7 +1,11 @@
-import { ReduceFunctionCalls } from "@ryze-digital/js-utilities";
 import { SearchProvider } from "./SearchProvider.js";
 
 export class OptionListProvider {
+    /**
+     * @type {number}
+     */
+    static #anchorCounter = 0;
+
     /**
      * @type {HTMLDivElement}
      */
@@ -134,6 +138,7 @@ export class OptionListProvider {
         this.#optionListContainer.dataset.id = this.options.el.id;
         this.#optionListContainer.addEventListener("click", this.#clickCallback);
         this.#optionListContainer.addEventListener("mousedown", this.#preventFocusLossOnOptionClick);
+        this.#anchorOptionListToFakeSelect();
 
         this.#optionList = document.createElement("div");
         this.#optionList.id = this.listboxId;
@@ -151,6 +156,15 @@ export class OptionListProvider {
 
         this.#optionListCreated = true;
         this.options.optionList.appendTo.append(this.#optionListContainer);
+    }
+
+    #anchorOptionListToFakeSelect() {
+        OptionListProvider.#anchorCounter += 1;
+
+        const anchorName = `--select-replace-anchor-${OptionListProvider.#anchorCounter}`;
+
+        this.#fakeSelect.style.setProperty("anchor-name", anchorName);
+        this.#optionListContainer.style.setProperty("position-anchor", anchorName);
     }
 
     /**
@@ -258,13 +272,11 @@ export class OptionListProvider {
             });
         }
 
-        this.updatePosition();
         this.#optionListContainer.style.display = "block";
         this.#fakeSelect.setAttribute("aria-expanded", "true");
         this.#visible = true;
 
         document.addEventListener("click", this.#handleOutsideClick);
-        window.addEventListener("resize", this.#handleResize);
 
         if (focusSearch === true && this.#searchProvider.searchInput !== null) {
             this.#searchProvider.searchInput.focus();
@@ -282,7 +294,6 @@ export class OptionListProvider {
         this.setActiveOption(null);
 
         document.removeEventListener("click", this.#handleOutsideClick);
-        window.removeEventListener("resize", this.#handleResize);
     }
 
     /**
@@ -351,19 +362,6 @@ export class OptionListProvider {
         this.setActiveOption(options[Math.min(Math.max(currentIndex + delta, 0), options.length - 1)]);
     }
 
-    updatePosition() {
-        const { top, left, width } = this.#getPositions();
-
-        Object.assign(this.#optionListContainer.style, {
-            top,
-            left,
-        });
-
-        if (this.options.optionList.calcWidth === true) {
-            this.#optionListContainer.style.width = width;
-        }
-    }
-
     resetFilter() {
         this.#searchProvider.reset();
         this.#searchProvider.applyFilter();
@@ -371,7 +369,6 @@ export class OptionListProvider {
 
     destroy() {
         document.removeEventListener("click", this.#handleOutsideClick);
-        window.removeEventListener("resize", this.#handleResize);
 
         this.#optionListContainer?.remove();
     }
@@ -397,23 +394,6 @@ export class OptionListProvider {
 
         this.activateFirstOption();
     };
-
-    /**
-     * @returns {object}
-     */
-    #getPositions() {
-        const fakeSelectRect = this.#fakeSelect.getBoundingClientRect();
-        const appendTargetRect = this.options.optionList.appendTo.getBoundingClientRect();
-
-        const top = fakeSelectRect.top - appendTargetRect.top + fakeSelectRect.height;
-        const left = fakeSelectRect.left - appendTargetRect.left;
-
-        return {
-            top: `${top}px`,
-            left: `${left}px`,
-            width: `${fakeSelectRect.width}px`,
-        };
-    }
 
     /**
      * @param {object} event
@@ -446,10 +426,6 @@ export class OptionListProvider {
 
         return label !== null && Array.from(this.options.el.labels ?? []).includes(label);
     }
-
-    #handleResize = ReduceFunctionCalls.throttle(() => {
-        this.updatePosition();
-    });
 
     /**
      * @param {MouseEvent} event

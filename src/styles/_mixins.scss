@@ -26,9 +26,20 @@
     }
 }
 
-@mixin option-list {
+@mixin option-list($match-anchor-width: config.get("option-list", "match-anchor-width")) {
     display: none;
-    position: absolute;
+    position: fixed;
+    position: {
+        area: block-end span-inline-end;
+        try-fallbacks:
+            flip-block,
+            flip-inline,
+            flip-block flip-inline;
+        visibility: anchors-visible;
+    }
+    @if $match-anchor-width {
+        inline-size: anchor-size(inline);
+    }
     overflow: {
         x: hidden;
         y: auto;

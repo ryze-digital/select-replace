@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fixed Overlay Demo</title>
+    <link rel="stylesheet" href="build/demo.css">
+</head>
+<body>
+<div class="overlay">
+    <div class="overlay-content">
+        <p>Scroll inside this overlay while the option list is open. The list stays attached to the select and flips above
+            it when there is not enough space below.</p>
+        <label for="select-replace">Single Select</label>
+        <select id="select-replace">
+            <option value="">Please select …</option>
+            <option value="option-1">Option 1</option>
+            <option value="option-2">Option 2</option>
+            <option value="option-3">Option 3</option>
+            <option value="option-4">Option 4</option>
+            <option value="option-5">Option 5</option>
+            <option value="option-6">Option 6</option>
+            <option value="option-7">Option 7</option>
+            <option value="option-8">Option 8</option>
+        </select>
+    </div>
+</div>
+<script type="module">
+    import { SelectReplace } from './build/demo.js';
+
+    const selectReplace = new SelectReplace();
+
+    selectReplace.init();
+</script>
+
+</body>
+</html>
