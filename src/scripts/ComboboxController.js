@@ -353,9 +353,24 @@ export class ComboboxController {
 
         event.preventDefault();
 
-        const { prefix, isRepeatedCharacter } = this.#typeAhead.push(event.key);
+        this.#typeAhead.push(event.key);
+        this.#activateOptionByTypeAhead();
+    }
 
-        this.#optionListProvider.activateOptionByPrefix(prefix, isRepeatedCharacter);
+    #activateOptionByTypeAhead() {
+        const options = this.#optionListProvider.visibleEnabledOptions;
+        const currentOption = this.#optionListProvider.activeOption ?? this.#optionListProvider.selectedOption;
+        const index = this.#typeAhead.findMatch(
+            options,
+            (optionEl) => {
+                return optionEl.textContent;
+            },
+            options.indexOf(currentOption),
+        );
+
+        if (index !== -1) {
+            this.#optionListProvider.setActiveOption(options[index]);
+        }
     }
 
     #forwardTypedCharacterToSearchInput() {

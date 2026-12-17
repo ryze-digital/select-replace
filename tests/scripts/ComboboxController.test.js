@@ -362,14 +362,37 @@ describe("ComboboxController", () => {
             keydown(combobox, "b");
             expect(getActiveOption()).toBe(getFakeOption("banana"));
 
-            jest.advanceTimersByTime(600);
+            jest.advanceTimersByTime(1100);
             keydown(combobox, "b");
             keydown(combobox, "l");
             expect(getActiveOption()).toBe(getFakeOption("blueberry"));
 
-            jest.advanceTimersByTime(600);
+            jest.advanceTimersByTime(1100);
             keydown(combobox, "C");
             expect(getActiveOption()).toBe(getFakeOption("cherry"));
+        });
+
+        it("starts searching after the selected option", () => {
+            const { combobox } = setup({ value: "banana", options: { openOnFocus: false } });
+
+            combobox.focus();
+            keydown(combobox, "b");
+
+            expect(getActiveOption()).toBe(getFakeOption("blueberry"));
+        });
+
+        it("keeps the active option while it matches the typed characters", () => {
+            const { combobox } = setup({ value: "blueberry", options: { openOnFocus: false } });
+
+            combobox.focus();
+            keydown(combobox, "b");
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
+
+            keydown(combobox, "a");
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
+
+            keydown(combobox, "n");
+            expect(getActiveOption()).toBe(getFakeOption("banana"));
         });
 
         it("opens the closed list when typing", () => {
